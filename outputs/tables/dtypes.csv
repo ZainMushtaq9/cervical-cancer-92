@@ -1,0 +1,37 @@
+column,dtype,non_null,unique
+Age,int64,835,44
+Number of sexual partners,float64,835,13
+First sexual intercourse,float64,835,22
+Num of pregnancies,float64,835,12
+Smokes,float64,835,3
+Smokes (years),float64,835,31
+Smokes (packs/year),float64,835,63
+Hormonal Contraceptives,float64,835,3
+Hormonal Contraceptives (years),float64,835,41
+IUD,float64,835,3
+IUD (years),float64,835,27
+STDs,float64,835,3
+STDs (number),float64,835,6
+STDs:condylomatosis,float64,835,3
+STDs:cervical condylomatosis,float64,835,1
+STDs:vaginal condylomatosis,float64,835,3
+STDs:vulvo-perineal condylomatosis,float64,835,3
+STDs:syphilis,float64,835,3
+STDs:pelvic inflammatory disease,float64,835,3
+STDs:genital herpes,float64,835,3
+STDs:molluscum contagiosum,float64,835,3
+STDs:AIDS,float64,835,1
+STDs:HIV,float64,835,3
+STDs:Hepatitis B,float64,835,3
+STDs:HPV,float64,835,3
+STDs: Number of diagnosis,int64,835,4
+STDs: Time since first diagnosis,float64,835,19
+STDs: Time since last diagnosis,float64,835,19
+Dx:Cancer,int64,835,2
+Dx:CIN,int64,835,2
+Dx:HPV,int64,835,2
+Dx,int64,835,2
+Hinselmann,int64,835,2
+Schiller,int64,835,2
+Citology,int64,835,2
+Biopsy,int64,835,2

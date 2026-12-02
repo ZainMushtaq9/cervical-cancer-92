@@ -1,0 +1,36 @@
+feature,corr_with_target
+Schiller,0.7289
+Hinselmann,0.5525
+Citology,0.3133
+Dx:HPV,0.1621
+Dx:Cancer,0.1621
+Dx,0.1588
+STDs:genital herpes,0.1308
+STDs:HIV,0.1251
+Dx:CIN,0.114
+STDs,0.1074
+STDs: Number of diagnosis,0.0978
+STDs (number),0.0968
+STDs:vulvo-perineal condylomatosis,0.0875
+STDs:condylomatosis,0.085
+Hormonal Contraceptives (years),0.0797
+Smokes (years),0.0614
+Age,0.0544
+IUD,0.0516
+Num of pregnancies,0.044
+STDs:syphilis,-0.0428
+IUD (years),0.0322
+STDs: Time since first diagnosis,-0.0301
+Smokes,0.0285
+Smokes (packs/year),0.0244
+STDs: Time since last diagnosis,-0.0204
+STDs:vaginal condylomatosis,-0.02
+STDs:HPV,-0.0141
+STDs:pelvic inflammatory disease,-0.01
+STDs:Hepatitis B,-0.01
+STDs:molluscum contagiosum,-0.01
+Number of sexual partners,-0.0096
+Hormonal Contraceptives,0.0089
+First sexual intercourse,0.0085
+STDs:cervical condylomatosis,
+STDs:AIDS,

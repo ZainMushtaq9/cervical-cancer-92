@@ -1,0 +1,36 @@
+,0,1,difference
+Age,26.9027,28.7778,1.8751
+Number of sexual partners,2.556,2.4917,-0.0643
+First sexual intercourse,17.0143,17.1111,0.0968
+Num of pregnancies,2.288,2.5394,0.2514
+Smokes,0.147,0.188,0.041
+Smokes (years),1.1875,2.2133,1.0258
+Smokes (packs/year),0.4515,0.6737,0.2222
+Hormonal Contraceptives,0.6506,0.6667,0.0161
+Hormonal Contraceptives (years),2.2285,3.3794,1.1509
+IUD,0.1108,0.173,0.0622
+IUD (years),0.5121,0.7515,0.2394
+STDs,0.0993,0.2262,0.1269
+STDs (number),0.1674,0.3771,0.2097
+STDs:condylomatosis,0.0549,0.1318,0.0769
+STDs:cervical condylomatosis,0.0,0.0,0.0
+STDs:vaginal condylomatosis,0.0058,0.0002,-0.0056
+STDs:vulvo-perineal condylomatosis,0.0534,0.1318,0.0784
+STDs:syphilis,0.0261,0.0009,-0.0252
+STDs:pelvic inflammatory disease,0.0015,0.0001,-0.0014
+STDs:genital herpes,0.0002,0.0186,0.0184
+STDs:molluscum contagiosum,0.0015,0.0001,-0.0014
+STDs:AIDS,0.0,0.0,0.0
+STDs:HIV,0.0197,0.0935,0.0738
+STDs:Hepatitis B,0.0015,0.0001,-0.0014
+STDs:HPV,0.0029,0.0001,-0.0028
+STDs: Number of diagnosis,0.0819,0.2037,0.1218
+STDs: Time since first diagnosis,6.1544,5.9455,-0.2089
+STDs: Time since last diagnosis,5.8258,5.6875,-0.1383
+Dx:Cancer,0.0154,0.1111,0.0957
+Dx:CIN,0.0077,0.0556,0.0479
+Dx:HPV,0.0154,0.1111,0.0957
+Dx,0.0218,0.1296,0.1078
+Hinselmann,0.0128,0.463,0.4502
+Schiller,0.0333,0.8704,0.8371
+Citology,0.0333,0.3148,0.2815

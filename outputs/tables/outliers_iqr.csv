@@ -1,0 +1,36 @@
+column,q1,q3,iqr,outlier_count,outlier_pct
+Age,21.0,32.0,11.0,11,1.32
+Number of sexual partners,2.0,3.0,1.0,68,8.14
+First sexual intercourse,15.0,18.0,3.0,41,4.91
+Num of pregnancies,1.0,3.0,2.0,10,1.2
+Smokes,0.0,0.0,0.0,136,16.29
+Smokes (years),0.0,0.0,0.0,136,16.29
+Smokes (packs/year),0.0,0.0,0.0,136,16.29
+Hormonal Contraceptives,0.0,1.0,1.0,0,0.0
+Hormonal Contraceptives (years),0.0,3.0,3.0,68,8.14
+IUD,0.0,0.0,0.0,195,23.35
+IUD (years),0.0,0.0,0.0,195,23.35
+STDs,0.0,0.0,0.0,179,21.44
+STDs (number),0.0,0.0,0.0,179,21.44
+STDs:condylomatosis,0.0,0.0,0.0,144,17.25
+STDs:cervical condylomatosis,0.0,0.0,0.0,0,0.0
+STDs:vaginal condylomatosis,0.0,0.0,0.0,104,12.46
+STDs:vulvo-perineal condylomatosis,0.0,0.0,0.0,143,17.13
+STDs:syphilis,0.0,0.0,0.0,118,14.13
+STDs:pelvic inflammatory disease,0.0,0.0,0.0,101,12.1
+STDs:genital herpes,0.0,0.0,0.0,101,12.1
+STDs:molluscum contagiosum,0.0,0.0,0.0,101,12.1
+STDs:AIDS,0.0,0.0,0.0,0,0.0
+STDs:HIV,0.0,0.0,0.0,118,14.13
+STDs:Hepatitis B,0.0,0.0,0.0,101,12.1
+STDs:HPV,0.0,0.0,0.0,102,12.22
+STDs: Number of diagnosis,0.0,0.0,0.0,71,8.5
+STDs: Time since first diagnosis,6.1408,6.1408,0.0,71,8.5
+STDs: Time since last diagnosis,5.8169,5.8169,0.0,71,8.5
+Dx:Cancer,0.0,0.0,0.0,18,2.16
+Dx:CIN,0.0,0.0,0.0,9,1.08
+Dx:HPV,0.0,0.0,0.0,18,2.16
+Dx,0.0,0.0,0.0,24,2.87
+Hinselmann,0.0,0.0,0.0,35,4.19
+Schiller,0.0,0.0,0.0,73,8.74
+Citology,0.0,0.0,0.0,43,5.15
