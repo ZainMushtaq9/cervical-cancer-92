@@ -1,0 +1,11 @@
+Cervical cancer - XGBoost - run summary
+Dataset rows: 835
+Train n: 668, test n: 83, validation n: 84
+Test accuracy: 0.9398 (78/83)
+Precision (macro): 0.7370
+Recall (macro): 0.7808
+F1 (macro): 0.7566
+ROC-AUC: 0.9231
+5-fold CV mean accuracy (train): 0.9506 (std 0.0111)
+Majority-class test accuracy: 0.9398
+Note: the two train/test splits in this notebook carry no seed, so a re-run can give slightly different splits and scores.
