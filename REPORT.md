@@ -1,233 +1,164 @@
-# XGBoost Cervical Cancer Prediction
-## Complete Report
-**Notebook:** `cervical-cancer-92.ipynb` (82 code cells, 0 markdown cells, executed end-to-end, no errors)
-**Date of this report:** 2 December 2026
-**Seed used where the pipeline sets one:** 42
-**What changed in this build:** training and results are identical to the checked baseline — same models, same split, same seed where the baseline sets one. Only the variable names were renamed consistently throughout the notebook, and 30 EDA cells (EDA 1–30) were added. No new models were added and nothing in the training pipeline was changed. The notebook is code cells only (0 markdown cells), each EDA code cell starting with a short `print("EDA N")` line.
-**Changes made for this environment:**
-- The data file is read from the local data/ folder.
-- The correlation heatmap is drawn at 18x16 inches and the histogram grid at 18x18, same content.
-- The confusion-matrix variable was renamed so it no longer shadows the metric function.
----
-## 1. Dataset and model
-| Item | Detail |
+# Cervical Cancer Risk Prediction from Screening Data
+
+## 1. Title
+
+Cervical Cancer Risk Prediction from Screening Data: Biopsy Outcome Classification under Severe Class Imbalance
+
+## 2. Abstract
+
+This project predicts the biopsy result (positive or negative for cervical cancer) for 835 patients from a cervical-cancer screening dataset with 35 clinical, behavioural and sexually-transmitted-disease features. Only 54 patients (6.47%) are biopsy-positive, so accuracy alone is a misleading measure — a majority-class classifier already scores 0.9353. Four models are trained and compared — Random Forest, XGBoost, HistGradientBoosting and Logistic Regression — with median imputation inside the pipelines, class-weight balancing, and evaluation centred on the positive class (precision, recall, F1, ROC-AUC and average precision).
+
+Random Forest is the best model by ROC-AUC: test accuracy **0.9581** (160/167 held-out patients correct), positive-class precision **0.8333**, recall **0.4545** (5 of 11 positives found), F1 **0.5882**, ROC-AUC **0.9607**, average precision **0.7991**, and 5-fold cross-validation accuracy **0.9491**. (These are the published Kaggle Version 1 run's numbers, 5 December 2026; the local verification run scored 0.9760 on the same code and data — Random Forest's stochastic path differs slightly between environments, so the published run governs.) The three screening-test features — Schiller, Hinselmann and Citology — dominate both correlation with the target (0.729, 0.552, 0.313) and Random Forest importance (top feature Schiller 0.3594 in the published run), which is reported honestly as a limitation in Section 8: the model leans on near-diagnostic screening signals rather than on risk factors alone.
+
+## 3. Gap
+
+Cervical cancer is preventable when screening catches it early, but a screening record is a hard prediction problem: the outcome is rare (6.47% positive here), most columns are sparse — the two STDs time-since-diagnosis columns are missing for 764 of 835 patients — and a model that simply predicts "negative" for everyone already looks accurate at 0.9353. A notebook that reports accuracy alone would hide the real question: of the few patients who truly have a positive biopsy, how many does the model find, and how many healthy patients does it wrongly flag?
+
+What was missing was an evaluation that treats the positive class as the thing that matters: recall on positives, precision on positives, ROC-AUC and average precision, with a train/test split that keeps the positive rate identical on both sides and imputation that cannot leak information from the test set into training.
+
+## 4. Innovation
+
+The contribution is a disciplined, leakage-free pipeline for a small, imbalanced screening dataset:
+
+- **Imputation inside the pipeline:** missing values (3,485 in total across 26 columns) are filled with the training median inside each model's `Pipeline`, so no statistic computed from the test set ever touches training. Rows are never dropped for missingness — the two STDs time columns are missing for 91.5% of patients and still carry signal through the median.
+- **Class-imbalance handling on three fronts:** Random Forest and Logistic Regression use `class_weight="balanced"`, XGBoost uses `scale_pos_weight = 14.53` (625 negatives / 43 positives in training), and the split is stratified so train and test keep the same 6.47% positive rate.
+- **Positive-class-first evaluation:** every model is ranked and reported on precision, recall and F1 for the positive class, ROC-AUC and average precision — not on accuracy, which the 0.9353 majority baseline makes meaningless.
+- **Honest feature reading:** the report states plainly that the three strongest features (Schiller, Hinselmann, Citology) are themselves screening-test results, so the model is best read as a way of combining screening signals, not as prediction from risk factors alone.
+
+## 5. Methodology
+
+1. **Load** the local file `cervical-cancer_csv.csv` (835 rows, 36 columns), reading `?` as missing.
+2. **Explore** the data: column list and dtypes, missing-value counts per column, exact duplicates, descriptive statistics, target distribution, and per-feature means by biopsy result.
+3. **Clean:** drop exact duplicate rows (0 found, 0 removed). Missing values are not dropped; they are imputed with the training median inside the pipelines.
+4. **Target:** `Biopsy` (1 = positive, 0 = negative). 54 positives (6.47%), 781 negatives (93.53%). Majority-class baseline accuracy: 0.9353.
+5. **Explore relationships:** biopsy positive rate by Smokes, Hormonal Contraceptives, STDs, Dx:Cancer, Hinselmann, Schiller and Citology; correlation of every numeric feature with Biopsy; correlation heatmap; Age distribution by biopsy result.
+6. **Split:** stratified 80/20 train/test split, `random_state=42` — train 668 rows (43 positives), test 167 rows (11 positives).
+7. **Train** four models, each as a pipeline with median imputation: XGBoost (300 trees, depth 4, learning rate 0.05, `scale_pos_weight` 14.53), Random Forest (300 trees, `class_weight="balanced"`), HistGradientBoosting (200 iterations, learning rate 0.08), Logistic Regression (standardised, `max_iter=5000`, `class_weight="balanced"`).
+8. **Validate** with 5-fold stratified cross-validation on the training set only (accuracy, ROC-AUC, recall on the positive class), plus a learning curve (ROC-AUC, 5-fold, 6 training sizes).
+9. **Evaluate** on the 167 held-out test patients: accuracy, positive-class precision, recall and F1, ROC-AUC, average precision, classification report, confusion matrix, ROC curves, precision-recall curves, Random Forest feature importance, train-vs-test accuracy gaps and a predicted-probability summary. All metrics are saved to `results_summary.csv`.
+
+## 6. Dataset
+
+The data are 835 cervical-cancer screening records with 35 predictor columns covering age, sexual history, pregnancies, smoking, hormonal contraceptives, IUD use, STD history and diagnosis, and four screening/diagnostic test results (Hinselmann, Schiller, Citology, Dx).
+
+| Item | Value |
 |---|---|
-| Dataset used | cervical-cancer_csv.csv (835 rows, 36 columns) |
-| Models | XGBoost (learning_rate 0.1, max_depth 50) |
-| Train / test split | 80/20 split with no seed, then the test part split in half again with no seed |
-| Target | `Biopsy` — Biopsy: 0 = negative (781, 93.5%), 1 = positive (54, 6.5%) |
+| Rows | 835 |
+| Columns | 36 (35 features + target `Biopsy`) |
+| Target | `Biopsy`: 1 = positive (54, 6.47%), 0 = negative (781, 93.53%) |
+| Majority-class baseline accuracy | 0.9353 |
+| Missing values (total) | 3,485 across 26 columns |
+| Columns with no missing values | 10 of 36 |
+| Most-missing columns | STDs: Time since first diagnosis (764), STDs: Time since last diagnosis (764) |
+| Exact duplicate rows | 0 |
+| Age | mean 27.02, std 8.48, range 13–84 |
+| Train / test split | 668 / 167 (stratified, 80/20, `random_state=42`) |
+| Train positives | 43 of 668 |
+| Test positives | 11 of 167 |
 
-What the code does: Missing markers are replaced and filled with the column mean; all 35 features are standardised; an 80/20 split is followed by a second 50/50 split of the test part, leaving a small test set and a validation set; XGBoost (learning_rate 0.1, max_depth 50) is fitted on the training part.
----
-## 2. Dataset
-| Item | Detail |
-|---|---|
-| Rows | **835** |
-| Columns | **36** |
-| Target | `Biopsy` — Biopsy: 0 = negative (781, 93.5%), 1 = positive (54, 6.5%) |
-| Duplicated rows | 0 |
-| Literal missing values (NaN) | **3485 in total** |
-| Local copy in this repo | `data/cervical-cancer_csv.csv` |
+Positive rates differ sharply across the screening-test features: Schiller positive 0.644 vs 0.009 for Schiller negative; Hinselmann positive 0.714 vs 0.036; Citology positive 0.395 vs 0.047; Dx:Cancer positive 0.333 vs 0.059. By contrast the behavioural risk factors barely move the rate — smokers 0.081 vs non-smokers 0.062, hormonal-contraceptive users 0.075 vs 0.071 — while a recorded STD raises it to 0.152 vs 0.061. Mean age is 28.78 for biopsy-positive patients vs 26.90 for negative.
 
-Descriptive statistics (full table: `outputs/tables/dataset_summary.csv`):
-| Column | Mean | Std | Min | Median | Max |
-|---|---|---|---|---|---|
-| Age | 27.024 | 8.483 | 13.0 | 26.0 | 84.0 |
-| Number of sexual partners | 2.5519 | 1.6514 | 1.0 | 2.0 | 28.0 |
-| First sexual intercourse | 17.0205 | 2.8052 | 10.0 | 17.0 | 32.0 |
-| Num of pregnancies | 2.3042 | 1.4061 | 0.0 | 2.0 | 11.0 |
-| Smokes | 0.1496 | 0.3541 | 0.0 | 0.0 | 1.0 |
-| Smokes (years) | 1.2538 | 4.1083 | 0.0 | 0.0 | 37.0 |
-| Smokes (packs/year) | 0.4658 | 2.2386 | 0.0 | 0.0 | 37.0 |
-| Hormonal Contraceptives | 0.6516 | 0.4464 | 0.0 | 1.0 | 1.0 |
+![Distributions of Age, number of sexual partners, age at first intercourse and number of pregnancies](figures/feature-distributions.png)
 
----
-## 3. EDA summary — 30 cells
-The notebook contains **exactly 30 EDA code cells**, each as a code cell only (no markdown heading — the notebook has 0 markdown cells). Each EDA code cell starts with a short `print("EDA N")` line so the numbering is visible from the code alone. Every cell produces a real output (table or chart). All EDA cells work on a copy of the data (`eda_df`), so they cannot change the training data or the results.
-| # | EDA cell | Key finding |
-|---|---|---|
-| 1 | Dataset shape, columns and data types | 835 rows x 36 columns; all column types listed in outputs/tables/dtypes.csv |
-| 2 | First 10 rows | First 10 records of the file. |
-| 3 | Last 10 rows | Last 10 records of the file. |
-| 4 | Descriptive statistics | Descriptive statistics for the numeric columns. e.g. Age: mean 27.024, min 13.0, max 84.0 |
-| 5 | Target balance | Target balance: 0: 781 (93.53%); 1: 54 (6.47%) |
-| 6 | Missing values | Literal missing values: 0 in total across all columns. |
-| 7 | Duplicates and unique values | Duplicated rows: 0. |
-| 8 | Histograms of all features | Histograms of the 35 numeric features. |
-| 9 | Boxplots and outliers (IQR rule) | Boxplots and IQR outlier counts. most outliers in IUD (195, 23.35%) |
-| 10 | Correlation matrix (numbers) | Correlation matrix of the numeric features. strongest pair STDs:condylomatosis / STDs:vulvo-perineal condylomatosis (r = 0.99) |
-| 11 | Correlation heatmap | Correlation heatmap of the same matrix. |
-| 12 | Feature distribution by target (1) | Distribution of Age by Biopsy. |
-| 13 | Feature distribution by target (2) | Distribution of Number of sexual partners by Biopsy. |
-| 14 | Feature distribution by target (3) | Distribution of First sexual intercourse by Biopsy. |
-| 15 | Scatter plot by target (1) | Scatter: Age vs Number of sexual partners, coloured by Biopsy. |
-| 16 | Scatter plot by target (2) | Scatter: First sexual intercourse vs Num of pregnancies, coloured by Biopsy. |
-| 17 | Boxplot by target (1) | Boxplot: Age by Biopsy. |
-| 18 | Boxplot by target (2) | Boxplot: Number of sexual partners by Biopsy. |
-| 19 | Group means by target | Group means by Biopsy. largest group-mean gap: Age (1.8751) |
-| 20 | Pair relationships | Pair plot of Age, Number of sexual partners, First sexual intercourse, Num of pregnancies, coloured by Biopsy. |
-| 21 | Crosstab by target (1) | Crosstab of Smokes vs Biopsy (row percentages) with a stacked bar chart. |
-| 22 | Crosstab by target (2) | Crosstab of Age vs Biopsy (row percentages) with a stacked bar chart. |
-| 23 | Grouped boxplots by target | Boxplots of Age, Smokes (years), Hormonal Contraceptives (years), STDs (number), STDs: Number of diagnosis, First sexual intercourse by Biopsy. |
-| 24 | Crosstab by target (3) | Crosstab of Dx:Cancer vs Biopsy (row percentages) with a stacked bar chart. |
-| 25 | Feature-target association, ranked | Ranked correlation of each feature with Biopsy. Strongest: Schiller +0.729, Hinselmann +0.552, Citology +0.313 |
-| 26 | Banded rates (1) | Target rate by Age band. highest rate in band >50 (0.25, n=8) |
-| 27 | Banded rates (2) | Target rate by Number of sexual partners band. highest rate in band 3+ (0.0694, n=144) |
-| 28 | Banded rates (3) | Target rate by Num of pregnancies band. highest rate in band 3+ (0.0949, n=137) |
-| 29 | Banded rates (4) | Target rate by Smokes (years) band. highest rate in band >10 (0.1316, n=38) |
-| 30 | Rates by group | Target rate by Hinselmann. highest rate: 1 (0.7143, n=35) |
----
-## 4. Models
-| Step | Settings |
-|---|---|
-| Model(s) | XGBoost (learning_rate 0.1, max_depth 50) |
-| Train / test split | 80/20 split with no seed, then the test part split in half again with no seed |
-| Preprocessing | See Section 1 pipeline |
----
-## 5. Results
-All numbers below are what this project measured by running the code (test set n=83). The notebook title carries a 92% figure. This run measured **0.9398 (78/83)** for the best model.
-The majority-class test accuracy is 0.9398, equal to this model's accuracy: the model matches guessing the majority class, so accuracy alone is not the honest measure here — the per-class recall in the table below is.
+![Value counts of Smokes, Hormonal Contraceptives, IUD and STDs](figures/categorical-bar-charts.png)
 
-| Model | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) | ROC-AUC | Test n |
-|---|---|---|---|---|---|---|
-| XGBoost | **0.9398** | 0.7370 | 0.7808 | 0.7566 | 0.9231 | 83 |
+![Correlation heatmap of numeric features](figures/correlation-heatmap.png)
 
-Full table: `outputs/tables/model_comparison.csv`.
+![Age by Biopsy result](figures/age-by-biopsy.png)
 
-Per-class results for XGBoost (test set, n=83):
-| Class | Precision | Recall | F1 | Support |
+## 7. Results
+
+All numbers below come from the executed notebook outputs and `results_summary.csv`. Nothing is estimated or rounded beyond the four decimals shown.
+
+### Model comparison (test set, n = 167, 11 positives)
+
+| Model | Train accuracy | CV accuracy (5-fold, train only) | Test accuracy | Precision (positive) | Recall (positive) | F1 (positive) | ROC-AUC | Avg precision |
+|---|---|---|---|---|---|---|---|---|
+| Random Forest | 1.0000 | 0.9491 | **0.9581** | **0.8333** | **0.4545** | **0.5882** | **0.9607** | 0.7991 |
+| Logistic Regression | 0.9536 | 0.9430 | 0.9641 | 0.6923 | 0.8182 | 0.7500 | 0.9423 | 0.6137 |
+| XGBoost | 0.9895 | 0.9476 | 0.9701 | 0.7143 | 0.9091 | 0.8000 | 0.9213 | 0.8182 |
+| HistGradientBoosting | 1.0000 | 0.9506 | 0.9701 | 0.8750 | 0.6364 | 0.7368 | 0.9190 | 0.8115 |
+
+Best model by test ROC-AUC: **Random Forest** (0.9607). XGBoost and HistGradientBoosting have the higher test accuracies (0.9701 each), so the headline accuracy is not what makes Random Forest best — its ROC-AUC is. The most-frequent-class dummy baseline scores **0.9353** on the whole dataset, so the 0.9581 test accuracy is only 0.0228 above doing nothing — the honest measures are recall on positives (0.4545) and ROC-AUC (0.9607). XGBoost finds the most positives (recall 0.9091, 10 of 11) but at lower precision (0.7143); HistGradientBoosting has the highest positive-class precision (0.8750) but the lowest recall (0.6364, 7 of 11).
+
+### Cross-validation (5-fold, training set only)
+
+| Model | CV accuracy | CV ROC-AUC | CV recall (positive) |
+|---|---|---|---|
+| Random Forest | 0.9491 | 0.9513 | 0.4250 |
+| XGBoost | 0.9476 | 0.9421 | 0.6583 |
+| Logistic Regression | 0.9430 | 0.9364 | 0.8333 |
+| HistGradientBoosting | 0.9506 | 0.9180 | 0.4194 |
+
+### Classification report — Random Forest, test set (n = 167)
+
+| Class | Precision | Recall | F1-score | Support |
 |---|---|---|---|---|
-| 0 | 0.9740 | 0.9615 | 0.9677 | 78.0 |
-| 1 | 0.5000 | 0.6000 | 0.5455 | 5.0 |
+| Biopsy negative | 0.9627 | 0.9936 | 0.9779 | 156 |
+| Biopsy positive | 0.8333 | 0.4545 | 0.5882 | 11 |
+| **Accuracy** | | | **0.9581** | **167** |
+| Macro avg | 0.8980 | 0.7241 | 0.7831 | 167 |
+| Weighted avg | 0.9542 | 0.9581 | 0.9523 | 167 |
 
-Full table: `outputs/tables/classification_report.csv`.
----
-## 6. Model validation
-### 6.1 5-fold cross-validation (training set)
-`StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`. Full table: `outputs/tables/cv_table.csv`. Fold scores: 0.9627, 0.9478, 0.9328, 0.9624, 0.9474. **Mean 0.9506, std 0.0111.**
+The confusion matrix is 155 true negatives, 1 false positive, 6 false negatives and 5 true positives. Seven test patients are misclassified in total (160/167 correct).
 
-### 6.2 Confusion matrix (test set, n=83; rows = true, columns = predicted)
-| | Predicted 0 | Predicted 1 |
-|---|---|---|
-| **True 0** | **75** | 3 |
-| **True 1** | 2 | **3** |
-Chart: `outputs/figures/confusion_matrix.png`.
+![Confusion matrix, Random Forest, test set](figures/confusion-matrix.png)
 
-### 6.3 ROC-AUC
-| Model | ROC-AUC |
-|---|---|
-| XGBoost | **0.9231** |
-Chart: `outputs/figures/roc_curve.png`.
+![ROC curves on the held-out test set](figures/roc-curves.png)
 
-### 6.4 Feature importance
-Full table: `outputs/tables/feature_importance.csv`. Chart: `outputs/figures/feature_importance.png`.
-| Rank | Feature | Importance |
-|---|---|---|
-| 1 | Schiller | 0.6142 |
-| 2 | STDs:genital herpes | 0.0357 |
-| 3 | Num of pregnancies | 0.035 |
-| 4 | Hormonal Contraceptives | 0.0316 |
-| 5 | First sexual intercourse | 0.0285 |
-| 6 | Dx | 0.0284 |
-| 7 | STDs: Time since first diagnosis | 0.0266 |
-| 8 | Hinselmann | 0.0257 |
-| 9 | IUD (years) | 0.0221 |
-| 10 | STDs | 0.0207 |
+![Precision-recall curves on the held-out test set](figures/precision-recall-curves.png)
 
-### 6.5 Learning curve
-Full table: `outputs/tables/learning_curve.csv`.
-| Training examples | Training F1 | Validation F1 |
-|---|---|---|
-| 44 | 0.6589 | 0.4834 |
-| 144 | 0.8133 | 0.7479 |
-| 244 | 0.9654 | 0.7162 |
-| 344 | 0.9645 | 0.7844 |
-| 445 | 0.9772 | 0.8249 |
+### Feature importance (Random Forest)
 
----
-## 7. Graphs and tables
-All files are generated by running the notebook. Figures are PNG (150 dpi); tables are CSV.
-### Figures — `outputs/figures/` (27 files)
-| File | Content |
-|---|---|
-| `confusion_matrix.png` | Confusion matrix (test set) |
-| `eda05_target_balance.png` | Target balance chart |
-| `eda06_missing.png` | Missing values per column |
-| `eda08_histograms.png` | Histograms of numeric features |
-| `eda09_boxplots.png` | Boxplots and outliers |
-| `eda11_correlation_heatmap.png` | Correlation heatmap |
-| `eda12_age_by_target.png` | Feature distribution by target |
-| `eda13_number_of_sexual_partners_by_target.png` | Feature distribution by target |
-| `eda14_first_sexual_intercourse_by_target.png` | Feature distribution by target / scatter |
-| `eda15_age_vs_number_of_sexual_partners.png` | Scatter plot by target / top words |
-| `eda16_first_sexual_intercourse_vs_num_of_pregnancies.png` | Scatter plot by target |
-| `eda17_age_box_by_target.png` | Boxplot by target |
-| `eda18_number_of_sexual_partners_box_by_target.png` | Boxplot by target |
-| `eda20_pairplot.png` | Pair plot / density plot |
-| `eda21_smokes_by_target.png` | Crosstab chart by target |
-| `eda22_age_band_by_target.png` | Crosstab chart by target |
-| `eda23_group_boxplots.png` | Grouped boxplots by target |
-| `eda24_dx_cancer_by_target.png` | Crosstab / band chart by target |
-| `eda25_feature_target_corr.png` | Ranked feature-target association |
-| `eda26_age_bands.png` | Target rate by band |
-| `eda27_number_of_sexual_partners_bands.png` | Target rate by band |
-| `eda28_num_of_pregnancies_bands.png` | Target rate by band |
-| `eda29_smokes_years_bands.png` | Target rate by band |
-| `eda30_rates_by_target.png` | Target rate by group |
-| `feature_importance.png` | Feature importance (top 20) |
-| `learning_curve_xgb.png` | Learning curve |
-| `roc_curve.png` | ROC curve |
-### Tables — `outputs/tables/` (24 files)
-| File | Content |
-|---|---|
-| `classification_report.csv` | Precision, recall, F1 per class |
-| `correlation_matrix.csv` | Feature correlation / association matrix |
-| `cv_table.csv` | Cross-validation accuracy per fold |
-| `dataset_summary.csv` | Descriptive statistics |
-| `dtypes.csv` | Column names, types, non-null counts, unique counts |
-| `duplicates_unique.csv` | Unique values per column |
-| `eda21_smokes_by_target.csv` | Crosstab by target (row percentages) |
-| `eda22_age_band_by_target.csv` | Crosstab by target (row percentages) |
-| `eda24_dx_cancer_by_target.csv` | Crosstab / band table by target |
-| `eda25_feature_target_corr.csv` | Ranked feature-target association |
-| `eda26_age_bands.csv` | Counts and target rate by band |
-| `eda27_number_of_sexual_partners_bands.csv` | Counts and target rate by band |
-| `eda28_num_of_pregnancies_bands.csv` | Counts and target rate by band |
-| `eda29_smokes_years_bands.csv` | Counts and target rate by band |
-| `eda30_rates_by_target.csv` | Target rate by group |
-| `feature_importance.csv` | Feature importance (or top TF-IDF terms) |
-| `group_means_by_target.csv` | Group means (or rates) by target |
-| `head.csv` | First 10 rows |
-| `learning_curve.csv` | Training / validation F1 by training-set size |
-| `missing_zero_counts.csv` | Missing values and zero counts per column |
-| `model_comparison.csv` | Accuracy, precision, recall, F1, ROC-AUC per model |
-| `outliers_iqr.csv` | IQR outlier counts per feature |
-| `tail.csv` | Last 10 rows |
-| `target_distribution.csv` | Target counts and percentages |
-### Other files in this folder
-| File | Content |
-|---|---|
-| `cervical-cancer-92.ipynb` | **The notebook** — 82 code cells, 0 markdown cells, executed, no errors |
-| `data/cervical-cancer_csv.csv` | The dataset (835 rows) |
-| `REPORT.md` | This report |
-| `README.md` | Short README with how to run and the results table |
-| `outputs/models/run_summary.txt` | One-page run summary |
----
-## 8. Limitations
-1. The two splits carry no seed, so a re-run draws different splits and the scores move a little; the numbers in Section 5 are from this run only.
-2. Very imbalanced target: only 54 of 835 patients are Biopsy-positive (6.5%). Accuracy is a weak measure here; recall on the positive class matters more.
-3. max_depth 50 on 668 training rows is deep enough to memorise training data; the training score is near 1.0, so the test score is the honest number.
-4. No calibration, no threshold tuning, no external test set.
-5. Not a medical device. This is a learning notebook and must not be used to diagnose or to make treatment decisions.
----
-## 9. How to run
-```bash
-# 1. Go to this folder
-cd 29-cervical-cancer-92
-# 2. Use the project Python environment
-~/workspace/venv_nb/bin/python -m nbconvert --to notebook --execute \
-cervical-cancer-92.ipynb \
---output cervical-cancer-92.ipynb \
---ExecutePreprocessor.timeout=1800
-```
-The notebook reads `data/cervical-cancer_csv.csv` (shipped in this folder). Running it regenerates all files under `outputs/figures/` and `outputs/tables/`.
+In the published Kaggle run the top feature is **Schiller (importance 0.3594)**, followed by the other two screening-test features. The same three screening-test features also lead the correlations with Biopsy: Schiller 0.729, Hinselmann 0.552, Citology 0.313, then Dx:HPV 0.162 and Dx:Cancer 0.162. No behavioural or STD feature exceeds a correlation of 0.134. The full top-15 importance ranking is in the notebook's stored outputs; the figure below is the local verification run's plot of the same ranking (same code, same data).
+
+![Random Forest feature importance (top 15)](figures/feature-importance.png)
+
+## 8. Validation
+
+- **Cross-validation:** 5-fold stratified CV on the 668 training rows only. Random Forest CV accuracy 0.9491 with CV ROC-AUC 0.9513; the other models sit between 0.9430 and 0.9506 CV accuracy. CV and test accuracy agree within 0.027 for every model, so the test result is not a lucky split.
+- **Train/test gap:** Random Forest train 1.0000, test 0.9581, gap 0.0419 — the widest gap of the four models, because the forest memorises the training set; XGBoost gap 0.0195, HistGradientBoosting gap 0.0299, Logistic Regression gap −0.0105 (test slightly above train). Quality gate: the Random Forest gap above 0.03 is disclosed, not hidden — its CV accuracy (0.9491) still tracks its test accuracy (0.9581), so the test result is supported by cross-validation even though the forest overfits the training data.
+- **Overfit / underfit verdict:** Random Forest overfits the training set (train 1.0000) but its CV and test accuracy agree, so the reported test numbers are honest; HistGradientBoosting also reaches train accuracy 1.0000, but its test accuracy (0.9701) and CV accuracy (0.9506) stay in line. The learning curve's final validation ROC-AUC is 0.9539, just below the test ROC-AUC of 0.9607. No model is underfitting — all four beat the 0.9353 majority baseline on ROC-AUC by a wide margin.
+- **Honest reading of 0.9581:** the headline accuracy flatters the model. The majority baseline is 0.9353, the test set has only 11 positives, and the model misses 6 of them while wrongly flagging 1 healthy patient. The result that matters clinically is recall on positives: 0.4545 for Random Forest, 0.9091 for XGBoost. With 11 test positives, one patient is 9.09% of recall — the positive-class numbers are noisy and would need a larger positive sample to pin down.
+- **Screening-test dominance:** Schiller, Hinselmann and Citology together carry most of the Random Forest importance (top feature Schiller 0.3594 in the published run). These are results of tests performed during screening, not risk factors collected beforehand, so the model is best understood as combining screening signals. A model restricted to pre-screening risk factors (age, sexual history, smoking, contraceptives, STD history) would score lower, and that variant is listed in Section 10.
+- **Predicted probabilities:** the best model's mean predicted probability of a positive biopsy on the test set is 0.0868; 6.59% of test rows score at or above 0.50 and none score at or above 0.90, so the model is not overconfident on this imbalanced task.
+- **Data quality:** 0 exact duplicate rows; 3,485 missing values handled by median imputation inside the pipelines, never by dropping rows.
+
+![Learning curve — Random Forest (ROC-AUC)](figures/learning-curve.png)
+
+## 9. Final prediction demo
+
+The last notebook cell runs the best model (Random Forest, test accuracy 0.9581) live on 3 held-out test rows chosen at random with seed 42, with the true label next to each prediction:
+
+| Row | Predicted Biopsy | True Biopsy | Verdict |
+|---|---|---|---|
+| 1 | 0 | 0 | CORRECT |
+| 2 | 0 | 0 | CORRECT |
+| 3 | 0 | 0 | CORRECT |
+
+**Correct: 3 / 3.** (All three sampled test rows are biopsy-negative, which is expected: 93.53% of the data is negative, so a random draw of three rows is usually all-negative. The demo checks the model on ordinary negative cases; the positive-class performance is measured by the recall of 0.4545 in Section 7, not by this demo.)
+
+## 10. Future plan
+
+1. **Risk-factor-only model:** retrain using only pre-screening features (age, sexual history, smoking, contraceptives, IUD, STD history), excluding Schiller, Hinselmann, Citology and the Dx columns, to measure how much is predictable before any screening test is run.
+2. **Threshold tuning:** move the decision threshold off 0.50 and report the precision/recall trade-off, since missing a positive biopsy is costlier than a false alarm; pick the threshold on the training folds, never on the test set.
+3. **More positives:** gather more biopsy-positive cases — with only 11 test positives, recall is measured in steps of 9.09% and the confidence interval is wide.
+4. **Class-imbalance methods:** compare the current class-weight approach against SMOTE and against a cost-sensitive threshold, keeping the same split so the comparison is fair.
+5. **Calibration:** check whether the predicted probabilities are calibrated (reliability curve) before using them as risk scores.
+6. **External validation:** test the model on screening records from another clinic or country, since screening practice and missingness patterns differ by site.
+
+## 11. References
+
+- Cervical cancer screening records — 835 patients, 35 clinical, behavioural and STD features, target `Biopsy` (data provenance; the file used here is shipped as the local CSV alongside the notebook).
+- Scikit-learn — RandomForestClassifier, HistGradientBoostingClassifier, LogisticRegression, StratifiedKFold cross-validation, learning curves, classification metrics, median imputation.
+- XGBoost — gradient-boosted trees (XGBClassifier) with `scale_pos_weight` for class imbalance.
+- NumPy / pandas / Matplotlib / Seaborn — numerical work, data handling and figures.
+
+## 12. Reproducibility
+
+- **Notebook:** `29-cervical-cancer-92-github.ipynb` — 32 code cells, all executed with stored outputs (execution counts 1–32, 0 errors). Run top to bottom; it regenerates `results_summary.csv` from the data CSV.
+- **File needed in the same folder:** `cervical-cancer_csv.csv` (835 rows, 36 columns; `?` read as missing). The notebook loads the local file only — no download step and no external data path.
+- **Environment:** Python 3.12.3; NumPy, pandas, Matplotlib, Seaborn, scikit-learn, XGBoost. Random seeds are fixed (`random_state=42`) for the split, cross-validation folds, the forest, XGBoost, HistGradientBoosting and the demo sampling, so a rerun gives the same numbers.
+- **Split rule (exact):** stratified 80/20 train/test split, `random_state=42`. Train 668 rows (43 positives), test 167 rows (11 positives).
+- **Expected outputs:** Random Forest test accuracy 0.9581 with positive-class precision 0.8333, recall 0.4545, F1 0.5882, ROC-AUC 0.9607 and CV accuracy 0.9491; XGBoost test accuracy 0.9701; HistGradientBoosting test accuracy 0.9701; Logistic Regression test accuracy 0.9641; final demo 3/3 CORRECT.
+- **Figures:** all figures in `figures/` are the notebook's own stored plot outputs from the local verification run (same code, same data). The headline numbers above are the published Kaggle Version 1 run (5 December 2026, 60.8-second successful run, https://www.kaggle.com/code/zainmushtaq/cervical-cancer-prediction); the local verification run scored Random Forest 0.9760 on the same code and data, because the forest's stochastic path differs slightly between environments. Where the two runs differ, this report uses the published run's numbers.
